@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Esquema do agente</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    background-color: #14161b;
+    background-image: radial-gradient(#2b2f38 1.3px, transparent 1.3px);
+    background-size: 26px 26px;
+    font-family: "Segoe UI", system-ui, sans-serif; color: #e6e8ee;
+  }
+  svg.camada { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }
+  #linhas { z-index: 1; }
+  #portas { z-index: 3; }
+
+  .titulo { position: absolute; left: 50px; top: 30px; z-index: 2; }
+  .titulo h1 { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.3px; }
+  .titulo p { margin: 6px 0 0; font-size: 17px; color: #9aa1ae; }
+  .titulo b { color: #c4b5fd; font-weight: 600; }
+
+  .no {
+    position: absolute; z-index: 2; background: #22252d; border: 1.5px solid #3a3f4b;
+    border-radius: 14px; padding: 14px 16px; box-shadow: 0 10px 28px rgba(0,0,0,.38);
+  }
+  .cab { display: flex; align-items: center; gap: 11px; }
+  .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .t { font-weight: 650; font-size: 17px; line-height: 1.2; }
+  .s { font-size: 12.5px; color: #9aa1ae; margin-top: 1px; }
+  .corpo { font-size: 14px; color: #c9ced8; margin-top: 10px; line-height: 1.42; }
+  .arq { font-family: Consolas, monospace; font-size: 12px; color: #7f8796; margin-top: 9px; }
+
+  .agente { border-color: #a78bfa; box-shadow: 0 0 0 5px rgba(167,139,250,.13), 0 12px 32px rgba(0,0,0,.45); }
+  .agente .passos { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: p; }
+  .agente .passos li { counter-increment: p; display: flex; gap: 10px; align-items: baseline; font-size: 14.5px; color: #d6d9e2; margin: 7px 0; }
+  .agente .passos li::before {
+    content: counter(p); flex: none; width: 21px; height: 21px; border-radius: 50%;
+    background: #3b2f66; color: #ddd6fe; font-size: 12px; font-weight: 700; display: grid; place-items: center;
+  }
+  .rotulos-baixo { position: absolute; left: 0; right: 0; bottom: 9px; height: 16px; font-size: 11.5px; color: #8b93a1; }
+  .rotulos-baixo span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+  .grupo { position: absolute; z-index: 2; border: 1.5px dashed #3d424e; border-radius: 16px; background: rgba(255,255,255,.018); }
+  .grupo > .gt {
+    position: absolute; top: -12px; left: 16px; background: #14161b; padding: 0 9px;
+    font-size: 13.5px; font-weight: 650; letter-spacing: .2px; white-space: nowrap;
+  }
+
+  .pilula {
+    position: absolute; z-index: 2; background: #22252d; border: 1.5px solid; border-radius: 11px;
+    padding: 8px 11px; display: flex; gap: 9px; align-items: center;
+  }
+  .pilula .pi { font-size: 17px; flex: none; }
+  .pilula .n { font-family: Consolas, monospace; font-size: 14px; font-weight: 700; }
+  .pilula .d { font-size: 12px; color: #9aa1ae; margin-top: 1px; }
+
+  .verde { border-color: #22c55e; } .verde .n { color: #86efac; }
+  .ambar { border-color: #f59e0b; } .ambar .n { color: #fcd34d; }
+  .teal  { border-color: #2dd4bf; } .teal .n  { color: #99f6e4; }
+
+  .legenda { position: absolute; left: 50px; bottom: 34px; z-index: 2; display: flex; gap: 26px; font-size: 14px; color: #aab1bd; }
+  .legenda span { display: flex; align-items: center; gap: 8px; }
+  .legenda i { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
+</style>
+</head>
+<body>
+
+<svg class="camada" id="linhas"></svg>
+
+<div class="titulo">
+  <h1>Como o meu agente funciona</h1>
+  <p>Agente de desenvolvimento em Node.js + LangChain.js + Gemini. <b>O modelo decide quais ferramentas usar e em que ordem.</b></p>
+</div>
+
+<!-- Entrada e saída -->
+<div class="no" id="voce" style="left:50px; top:290px; width:245px;">
+  <div class="cab"><div class="ic" style="background:#1e3a5f">💬</div>
+    <div><div class="t">Você</div><div class="s">chat no terminal</div></div></div>
+  <div class="corpo">Digita a tarefa em português, por exemplo: “ache e corrija o bug dos ids”.</div>
+  <div class="arq">src/cli.js</div>
+</div>
+
+<div class="no" id="resposta" style="left:50px; top:585px; width:245px;">
+  <div class="cab"><div class="ic" style="background:#1f3d2c">✅</div>
+    <div><div class="t">Resposta final</div><div class="s">quando o modelo termina</div></div></div>
+  <div class="corpo">Resumo com a causa do bug, os arquivos alterados e o resultado dos testes.</div>
+</div>
+
+<!-- Agente -->
+<div class="no agente" id="agente" style="left:360px; top:255px; width:430px; height:318px;">
+  <div class="cab"><div class="ic" style="background:#3b2f66">🤖</div>
+    <div><div class="t" style="font-size:20px">Agente</div><div class="s">ciclo pensar, agir, observar</div></div></div>
+  <ol class="passos">
+    <li>Envia a tarefa, o histórico e a lista de ferramentas ao modelo</li>
+    <li>O modelo escolhe uma ou mais ferramentas</li>
+    <li>Executa cada uma e devolve o resultado ao modelo</li>
+    <li>Repete até o modelo responder só com texto</li>
+  </ol>
+  <div class="arq">src/agent.js · limite de 25 passos</div>
+  <div class="rotulos-baixo">
+    <span style="left:20%">Modelo</span><span style="left:50%">Memória</span><span style="left:80%">Instruções</span>
+  </div>
+</div>
+
+<!-- Sub-nós do agente -->
+<div class="no" id="modelo" style="left:300px; top:705px; width:180px;">
+  <div class="cab"><div class="ic" style="background:#1e3a5f">✨</div>
+    <div><div class="t">Gemini</div><div class="s">3.1 Flash-Lite</div></div></div>
+  <div class="corpo">O “cérebro”: decide a próxima ação.</div>
+  <div class="arq">src/providers.js</div>
+</div>
+<div class="no" id="memoria" style="left:492px; top:705px; width:180px;">
+  <div class="cab"><div class="ic" style="background:#3a2f4a">🧠</div>
+    <div><div class="t">Memória</div><div class="s">histórico</div></div></div>
+  <div class="corpo">Cada pedido e cada resultado da conversa.</div>
+</div>
+<div class="no" id="instrucoes" style="left:684px; top:705px; width:180px;">
+  <div class="cab"><div class="ic" style="background:#3d3520">📋</div>
+    <div><div class="t">Instruções</div><div class="s">de sistema</div></div></div>
+  <div class="corpo">Investigar antes de mudar e testar depois.</div>
+</div>
+
+<!-- Ferramentas de leitura -->
+<div class="grupo" id="g-leitura" style="left:905px; top:200px; width:450px; height:236px;">
+  <div class="gt" style="color:#86efac">FERRAMENTAS DE LEITURA · executam direto</div>
+</div>
+<div class="pilula verde" id="t-listar"  style="left:921px;  top:222px; width:205px;"><span class="pi">📂</span><div><div class="n">listar_arquivos</div><div class="d">vê a estrutura</div></div></div>
+<div class="pilula verde" id="t-ler"     style="left:1135px; top:222px; width:205px;"><span class="pi">📄</span><div><div class="n">ler_arquivo</div><div class="d">lê o código</div></div></div>
+<div class="pilula verde" id="t-buscar"  style="left:921px;  top:292px; width:205px;"><span class="pi">🔎</span><div><div class="n">buscar_no_codigo</div><div class="d">acha funções e textos</div></div></div>
+<div class="pilula verde" id="t-testes"  style="left:1135px; top:292px; width:205px;"><span class="pi">🧪</span><div><div class="n">executar_testes</div><div class="d">roda a suíte de testes</div></div></div>
+<div class="pilula verde" id="t-git"     style="left:921px;  top:362px; width:205px;"><span class="pi">🌿</span><div><div class="n">git_status</div><div class="d">mostra o que mudou</div></div></div>
+<div class="pilula verde" id="t-skill"   style="left:1135px; top:362px; width:205px;"><span class="pi">📘</span><div><div class="n">carregar_skill</div><div class="d">abre um manual</div></div></div>
+
+<!-- Ferramentas que alteram -->
+<div class="grupo" id="g-altera" style="left:905px; top:478px; width:450px; height:166px;">
+  <div class="gt" style="color:#fcd34d">FERRAMENTAS QUE ALTERAM · passam pela segurança</div>
+</div>
+<div class="pilula ambar" id="t-escrever" style="left:921px;  top:500px; width:205px;"><span class="pi">✏️</span><div><div class="n">escrever_arquivo</div><div class="d">cria ou altera arquivo</div></div></div>
+<div class="pilula ambar" id="t-comando"  style="left:1135px; top:500px; width:205px;"><span class="pi">⌨️</span><div><div class="n">executar_comando</div><div class="d">comando no terminal</div></div></div>
+<div class="pilula ambar" id="t-commit"   style="left:921px;  top:570px; width:205px;"><span class="pi">💾</span><div><div class="n">git_commit</div><div class="d">salva a mudança no git</div></div></div>
+
+<!-- Skills -->
+<div class="grupo" id="g-skills" style="left:905px; top:720px; width:450px; height:212px;">
+  <div class="gt" style="color:#99f6e4">SKILLS · manuais carregados sob demanda</div>
+</div>
+<div class="pilula teal" style="left:921px; top:742px; width:418px;"><span class="pi">🐞</span><div><div class="n">diagnostico-de-bugs</div><div class="d">reproduzir, localizar, corrigir o mínimo e testar de novo</div></div></div>
+<div class="pilula teal" style="left:921px; top:803px; width:418px;"><span class="pi">🧪</span><div><div class="n">geracao-de-testes</div><div class="d">testes com node:test para casos normais, limites e erros</div></div></div>
+<div class="pilula teal" style="left:921px; top:864px; width:418px;"><span class="pi">🔍</span><div><div class="n">revisao-de-codigo</div><div class="d">aponta problemas por gravidade, sem alterar arquivos</div></div></div>
+
+<!-- Segurança -->
+<div class="no" id="politica" style="left:1418px; top:470px; width:190px;">
+  <div class="cab"><div class="ic" style="background:#2c3550">🛡️</div>
+    <div><div class="t">Política</div><div class="s">de segurança</div></div></div>
+  <div class="corpo">Só age dentro da pasta do projeto e classifica cada comando.</div>
+  <div class="arq">src/policy.js</div>
+</div>
+<div class="no" id="aprovacao" style="left:1700px; top:430px; width:190px; border-color:#f59e0b;">
+  <div class="cab"><div class="ic" style="background:#4a3a14">🙋</div>
+    <div><div class="t">Aprovação</div><div class="s">humana</div></div></div>
+  <div class="corpo">Mostra o diff e espera você digitar <b style="color:#86efac">s</b> ou <b style="color:#fca5a5">n</b>. Se negar, o modelo é avisado e não insiste.</div>
+  <div class="arq">src/approval.js</div>
+</div>
+<div class="no" id="bloqueado" style="left:1418px; top:720px; width:190px; border-color:#ef4444;">
+  <div class="cab"><div class="ic" style="background:#4a1d1d">⛔</div>
+    <div><div class="t">Bloqueado</div><div class="s">nem com aprovação</div></div></div>
+  <div class="corpo">rm -rf, git push, --force, sudo, sair da pasta…</div>
+</div>
+<div class="no" id="projeto" style="left:1700px; top:720px; width:190px; border-color:#22c55e;">
+  <div class="cab"><div class="ic" style="background:#1f3d2c">📁</div>
+    <div><div class="t">Projeto</div><div class="s">pasta workspace</div></div></div>
+  <div class="corpo">Arquivo salvo ou commit feito.</div>
+</div>
+<div class="no" id="auditoria" style="left:1418px; top:905px; width:472px;">
+  <div class="cab"><div class="ic" style="background:#2f3440">📝</div>
+    <div><div class="t">Auditoria</div><div class="s">logs/sessao-*.jsonl · registra cada passo, cada bloqueio e cada aprovação ou negação</div></div></div>
+</div>
+
+<div class="legenda">
+  <span><i style="background:#a78bfa"></i>agente e modelo</span>
+  <span><i style="background:#60a5fa"></i>resultado volta ao modelo</span>
+  <span><i style="background:#22c55e"></i>executa direto</span>
+  <span><i style="background:#f59e0b"></i>precisa de aprovação</span>
+  <span><i style="background:#ef4444"></i>bloqueado</span>
+  <span><i style="background:#2dd4bf"></i>skills</span>
+</div>
+
+<svg class="camada" id="portas"></svg>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const linhas = document.getElementById("linhas");
+const portas = document.getElementById("portas");
+const FUNDO = "#14161b";
+
+// [origem, lado, fração, destino, lado, fração, cor, rótulo, opções]
+const ARESTAS = [
+  ["voce", "right", .35, "agente", "left", .25, "#a78bfa", "tarefa"],
+  ["agente", "left", .78, "resposta", "right", .45, "#a78bfa", "resumo"],
+  ["agente", "bottom", .2, "modelo", "top", .5, "#a78bfa", null, { tracejado: true, seta: false }],
+  ["agente", "bottom", .5, "memoria", "top", .5, "#a78bfa", null, { tracejado: true, seta: false }],
+  ["agente", "bottom", .8, "instrucoes", "top", .5, "#a78bfa", null, { tracejado: true, seta: false }],
+  ["agente", "right", .3, "g-leitura", "left", .5, "#22c55e", "chama"],
+  ["agente", "right", .72, "g-altera", "left", .45, "#f59e0b", "chama"],
+  ["g-leitura", "top", .9, "agente", "top", .5, "#60a5fa", "resultado de cada ferramenta volta ao modelo", { forca: 95 }],
+  ["t-skill", "right", .5, "g-skills", "right", .2, "#2dd4bf", "lê SKILL.md", { forca: 42, t: .55 }],
+  ["g-altera", "right", .4, "politica", "left", .4, "#f59e0b", null],
+  ["politica", "right", .35, "aprovacao", "left", .45, "#f59e0b", "permitido"],
+  ["politica", "bottom", .5, "bloqueado", "top", .5, "#ef4444", "destrutivo"],
+  ["aprovacao", "bottom", .5, "projeto", "top", .5, "#22c55e", "s"],
+  ["bloqueado", "bottom", .5, "auditoria", "top", .25, "#6b7280", null, { tracejado: true, seta: false }],
+  ["projeto", "bottom", .5, "auditoria", "top", .75, "#6b7280", null, { tracejado: true, seta: false }],
+];
+
+const NORMAL = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+function porta(id, lado, f) {
+  const r = document.getElementById(id).getBoundingClientRect();
+  const p = {
+    left: [r.left, r.top + r.height * f], right: [r.right, r.top + r.height * f],
+    top: [r.left + r.width * f, r.top], bottom: [r.left + r.width * f, r.bottom],
+  }[lado];
+  return { x: p[0], y: p[1], nx: NORMAL[lado][0], ny: NORMAL[lado][1] };
+}
+function el(tag, attrs, pai) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  pai.appendChild(e);
+  return e;
+}
+const marcadores = new Set();
+function seta(cor) {
+  const id = "m" + cor.slice(1);
+  if (!marcadores.has(id)) {
+    marcadores.add(id);
+    const defs = linhas.querySelector("defs") || el("defs", {}, linhas);
+    const m = el("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", fill: cor }, m);
+  }
+  return `url(#${id})`;
+}
+function bezier(p0, c1, c2, p1, t) {
+  const u = 1 - t;
+  return {
+    x: u*u*u*p0.x + 3*u*u*t*c1.x + 3*u*t*t*c2.x + t*t*t*p1.x,
+    y: u*u*u*p0.y + 3*u*u*t*c1.y + 3*u*t*t*c2.y + t*t*t*p1.y,
+  };
+}
+
+for (const [a, la, fa, b, lb, fb, cor, rotulo, op = {}] of ARESTAS) {
+  const p0 = porta(a, la, fa), p1 = porta(b, lb, fb);
+  const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+  const k = op.forca ?? Math.max(45, Math.min(160, dist * 0.42));
+  const c1 = { x: p0.x + p0.nx * k, y: p0.y + p0.ny * k };
+  const c2 = { x: p1.x + p1.nx * k, y: p1.y + p1.ny * k };
+  const attrs = {
+    d: `M${p0.x},${p0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${p1.x},${p1.y}`,
+    fill: "none", stroke: cor, "stroke-width": 2.4, "stroke-linecap": "round", opacity: .95,
+  };
+  if (op.tracejado) attrs["stroke-dasharray"] = "6 6";
+  if (op.seta !== false) attrs["marker-end"] = seta(cor);
+  el("path", attrs, linhas);
+
+  for (const p of [p0, p1]) el("circle", { cx: p.x, cy: p.y, r: 5, fill: FUNDO, stroke: cor, "stroke-width": 2 }, portas);
+
+  if (rotulo) {
+    const m = bezier(p0, c1, c2, p1, op.t ?? 0.5);
+    const g = el("g", {}, portas);
+    const txt = el("text", { x: m.x, y: m.y + 4.5, "text-anchor": "middle", "font-size": 13, "font-weight": 600, fill: cor, "font-family": "Segoe UI, sans-serif" }, g);
+    txt.textContent = rotulo;
+    const bb = txt.getBBox();
+    const fundo = el("rect", { x: bb.x - 9, y: bb.y - 4, width: bb.width + 18, height: bb.height + 8, rx: 8, fill: FUNDO, stroke: cor, "stroke-opacity": .45 }, g);
+    g.insertBefore(fundo, txt);
+  }
+}
+</script>
+</body>
+</html>
